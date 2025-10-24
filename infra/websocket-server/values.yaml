@@ -1,0 +1,43 @@
+replicaCount: 1
+
+image:
+  repository: 456789094364.dkr.ecr.eu-west-3.amazonaws.com/websocket-app
+  tag: latest
+  pullPolicy: Always
+
+service:
+  type: ClusterIP
+  port: 80
+  targetPort: 9001
+
+resources:
+  limits:
+    cpu: 1000m
+    memory: 1Gi
+  requests:
+    cpu: 100m
+    memory: 128Mi
+
+# Environment variables for Redis connection
+env:
+  REDIS_URL: "redis://redis-master:6379"
+  SERVER_ID: ""  # Will be auto-generated if empty
+
+ingress:
+  enabled: true
+  className: alb
+  hostname: live.lyrionix.eu
+  certificateArn: "arn:aws:acm:eu-west-3:456789094364:certificate/07e626a8-b81c-4670-9e6b-e1d137313bc7"
+  annotations:
+    alb.ingress.kubernetes.io/scheme: internet-facing
+    alb.ingress.kubernetes.io/target-type: ip
+    alb.ingress.kubernetes.io/backend-protocol: HTTP
+    alb.ingress.kubernetes.io/listen-ports: '[{"HTTP":80}, {"HTTPS":443}]'
+    alb.ingress.kubernetes.io/ssl-redirect: "443"
+    alb.ingress.kubernetes.io/load-balancer-attributes: idle_timeout.timeout_seconds=120
+    alb.ingress.kubernetes.io/actions.ssl-redirect: '{"Type": "redirect", "RedirectConfig": {"Protocol": "HTTPS", "Port": "443", "StatusCode": "HTTP_301"}}'
+
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

@@ -1,0 +1,91 @@
+prometheus:
+  url: http://kube-prometheus-stack-prometheus.monitoring.svc.cluster.local
+  port: 9090
+
+rules:
+  default: false
+  custom:
+  - seriesQuery: 'ws_active_connections_total{namespace!="",pod!=""}'
+    resources:
+      overrides:
+        namespace:
+          resource: namespace
+        pod:
+          resource: pod
+    name:
+      matches: "^(.*)"
+      as: "ws_active_connections_per_pod"
+    metricsQuery: 'sum(<<.Series>>{<<.LabelMatchers>>}) by (<<.GroupBy>>)'
+
+  - seriesQuery: 'ws_messages_sent_total{namespace!="",pod!=""}'
+    resources:
+      overrides:
+        namespace:
+          resource: namespace
+        pod:
+          resource: pod
+    name:
+      matches: "^(.*)"
+      as: "ws_messages_sent_per_pod"
+    metricsQuery: 'sum(rate(<<.Series>>{<<.LabelMatchers>>}[5m])) by (<<.GroupBy>>)'
+
+  - seriesQuery: 'ws_messages_received_total{namespace!="",pod!=""}'
+    resources:
+      overrides:
+        namespace:
+          resource: namespace
+        pod:
+          resource: pod
+    name:
+      matches: "^(.*)"
+      as: "ws_messages_received_per_pod"
+    metricsQuery: 'sum(rate(<<.Series>>{<<.LabelMatchers>>}[5m])) by (<<.GroupBy>>)'
+
+  - seriesQuery: 'client_drift_avg_ms{namespace!="",pod!=""}'
+    resources:
+      overrides:
+        namespace:
+          resource: namespace
+        pod:
+          resource: pod
+    name:
+      matches: "^(.*)"
+      as: "client_drift_avg_per_pod"
+    metricsQuery: 'sum(<<.Series>>{<<.LabelMatchers>>}) by (<<.GroupBy>>)'
+
+  - seriesQuery: 'ping_latency_ms{namespace!="",pod!=""}'
+    resources:
+      overrides:
+        namespace:
+          resource: namespace
+        pod:
+          resource: pod
+    name:
+      matches: "^(.*)"
+      as: "ping_latency_avg_per_pod"
+    metricsQuery: 'sum(rate(<<.Series>>_sum{<<.LabelMatchers>>}[5m])) / sum(rate(<<.Series>>_count{<<.LabelMatchers>>}[5m])) by (<<.GroupBy>>)'
+
+rbac:
+  create: true
+  serviceAccount:
+    create: true
+    name: prometheus-adapter
+    annotations: {}
+
+service:
+  port: 8080
+  type: ClusterIP
+
+apiService:
+  create: true
+  port: 8080
+
+replicaCount: 1
+
+resources:
+  limits:
+    cpu: 250m
+    memory: 180Mi
+  requests:
+    cpu: 100m
+    memory: 180Mi
